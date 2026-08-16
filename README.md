@@ -2,6 +2,43 @@
 
 面向 GOAI「零人工运维」赛题的完整工程实现。以 AgentTeams（Hiclaw）为协同底座，构建覆盖「告警聚合 → 根因定位 → 修复执行 → 恢复验证 → 事故复盘」的多 Agent 闭环。
 
+## Demo 演示与运行证据
+
+### 在线 Demo（AgentTeams 聊天界面）
+
+- **Demo 入口**：<https://8cf9090ae5fd45e5bd076467a93c330d--18088.ap-shanghai2.cloudstudio.club/>
+- **登录端点**：<https://8cf9090ae5fd45e5bd076467a93c330d--18080.ap-shanghai2.cloudstudio.club>
+
+> 使用 admin 账号登录后，在 Team 房间 @ `opspilot-zero-demo-leader` 下发事故任务（incident_id + scenario_id），即可触发 5 个 Agent（1 TeamLeader + 4 业务 Worker）的端到端协作闭环。
+
+### REST API Demo（Web API）
+
+- **健康检查**：<https://8cf9090ae5fd45e5bd076467a93c330d--18090.ap-shanghai2.cloudstudio.club/health>
+
+```bash
+# 触发事故处置闭环（返回五态状态机贯穿的完整报告）
+curl -X POST https://8cf9090ae5fd45e5bd076467a93c330d--18090.ap-shanghai2.cloudstudio.club/incidents \
+  -H 'Content-Type: application/json' \
+  -d '{"scenario_id":"db_pool_exhausted"}'
+```
+
+### 已跑通的运行证据（无需登录即可查看）
+
+真实 AgentTeams 环境中 INC-1001（连接池耗尽）事故的完整处置闭环：
+
+- **证据文档**：[docs/07-运行证据记录.md](docs/07-运行证据记录.md) —— 5 Worker 状态、DAG 四节点闭环、根因置信度排序、指标恢复对比
+- **证据图**：[docs/run-evidence/](docs/run-evidence/) —— 4 张基于真实运行数据绘制的可视化证据图
+- **方案 PPT**：[docs/OpsPilot-Zero-方案.pptx](docs/OpsPilot-Zero-方案.pptx) —— 21 页，含运行证据页
+
+**闭环结果摘要**（INC-1001）：
+
+| 环节 | 产出 |
+| --- | --- |
+| 告警归并 | 单一事故候选：配置变更 `db.pool.maxSize 50→8` 致连接池耗尽 |
+| 根因分析 | 置信度 0.92 + 7 候选排序 + 排除性证据 |
+| 修复规划 | L1 自动回滚执行 + L2 审批任务 + 三级回滚点 |
+| 恢复验证 | 5xx 18.4%→0.3%、p99 6800→420ms、连接池 0.99→0.46 |
+
 ## 项目组成
 
 | 目录/文件 | 说明 |
