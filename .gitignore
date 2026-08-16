@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# 环境变量（含密钥，绝不提交）
+.env
+
+# 临时文件
+_gen_result.txt
+*.log
+
+# 组委会提供的框架模板（非作品，不提交）
+Agent Infra初赛方案PPT框架模板.pptx
+
+# 调试/临时脚本
+tools/dump_pptx.py
+tools/dump_colors.py

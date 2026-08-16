@@ -1,0 +1,55 @@
+{
+  "transport": "http-mock-tool-gateway",
+  "base_url": "http://<TOOL_HOST_REACHABLE_BY_WORKER>:18089",
+  "call_pattern": "POST /tools/{scenario_id}/{tool_name}.{function_name}",
+  "tools": [
+    {
+      "name": "mock_monitoring",
+      "kind": "http-mock-adapter",
+      "functions": ["list_alerts", "query_metrics"],
+      "future_mcp_mapping": "monitoring.query_metrics"
+    },
+    {
+      "name": "mock_logs",
+      "kind": "http-mock-adapter",
+      "functions": ["search_logs"],
+      "future_mcp_mapping": "log.search"
+    },
+    {
+      "name": "mock_traces",
+      "kind": "http-mock-adapter",
+      "functions": ["query_traces"],
+      "future_mcp_mapping": "trace.query"
+    },
+    {
+      "name": "mock_config",
+      "kind": "http-mock-adapter",
+      "functions": ["list_changes", "rollback_config"],
+      "future_mcp_mapping": "nacos.config.query_and_rollback"
+    },
+    {
+      "name": "mock_database",
+      "kind": "http-mock-adapter",
+      "functions": ["list_slow_queries", "enable_read_cache", "create_index_plan"],
+      "future_mcp_mapping": "database.diagnostics"
+    },
+    {
+      "name": "mock_probe",
+      "kind": "http-mock-adapter",
+      "functions": ["check_endpoint"],
+      "future_mcp_mapping": "synthetic_probe.check"
+    },
+    {
+      "name": "mock_ticket",
+      "kind": "http-mock-adapter",
+      "functions": ["get_customer_complaint", "create_approval_task"],
+      "future_mcp_mapping": "ticket.create_or_update"
+    },
+    {
+      "name": "mock_runbook",
+      "kind": "http-mock-adapter",
+      "functions": ["search"],
+      "future_mcp_mapping": "knowledge.runbook_search"
+    }
+  ]
+}

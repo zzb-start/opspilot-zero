@@ -1,0 +1,45 @@
+{
+  "registry_name": "nacos-ai-registry-mock",
+  "labels": {
+    "dev": "latest candidate for demo iteration",
+    "stable": "version loaded by the AT runner",
+    "rollback": "last known good resource binding"
+  },
+  "prompts": [
+    {
+      "name": "opspilot.rca.system",
+      "version": "0.1.0",
+      "label": "stable",
+      "owner": "demo-team",
+      "description": "System prompt contract for evidence-based root-cause analysis."
+    }
+  ],
+  "skills": [
+    {"name": "alert-fusion", "version": "0.1.0", "label": "stable", "state": "FORMAL"},
+    {"name": "impact-mapping", "version": "0.1.0", "label": "stable", "state": "FORMAL"},
+    {"name": "log-trace-rca", "version": "0.1.0", "label": "stable", "state": "FORMAL"},
+    {"name": "data-advisor", "version": "0.1.0", "label": "stable", "state": "FORMAL"},
+    {"name": "remediation-plan", "version": "0.1.0", "label": "stable", "state": "FORMAL"},
+    {"name": "risk-guard", "version": "0.1.0", "label": "stable", "state": "FORMAL"},
+    {"name": "recovery-verify", "version": "0.1.0", "label": "stable", "state": "FORMAL"}
+  ],
+  "agent_specs": [
+    {"name": "alert-intake", "version": "0.1.0", "label": "stable", "file": "agents/alert-intake/Agent.md"},
+    {"name": "rca-analyst", "version": "0.1.0", "label": "stable", "file": "agents/rca-analyst/Agent.md"},
+    {"name": "remediation-planner", "version": "0.1.0", "label": "stable", "file": "agents/remediation-planner/Agent.md"},
+    {"name": "recovery-verifier", "version": "0.1.0", "label": "stable", "file": "agents/recovery-verifier/Agent.md"}
+  ],
+  "agent_teams": [
+    {
+      "name": "opspilot-zero-demo",
+      "version": "0.1.0",
+      "label": "stable",
+      "file": "at/team_spec.json",
+      "release_policy": "Only FORMAL skills may be loaded by stable team specs."
+    }
+  ],
+  "audit_policy": {
+    "required_records": ["upload", "review", "publish", "agent_invocation"],
+    "risk_gate": "L0/L1 can execute in demo; L2/L3 must produce approval plan only."
+  }
+}

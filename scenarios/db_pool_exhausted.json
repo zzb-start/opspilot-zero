@@ -1,0 +1,125 @@
+{
+  "id": "db_pool_exhausted",
+  "incident_id": "INC-1001",
+  "title": "Order creation failures after DB pool config change",
+  "customer": {
+    "name": "Hangzhou Demo E-commerce Co.",
+    "owner": "Zhang San",
+    "environment": "kubernetes + nacos + higress + mysql"
+  },
+  "complaint": {
+    "time": "10:15",
+    "text": "Customers report that payment page keeps spinning after order submission. Please check whether the issue is in application, config, database, gateway, or infrastructure."
+  },
+  "alerts": [
+    {
+      "id": "ALERT-1001",
+      "time": "10:16",
+      "service": "higress-gateway",
+      "name": "gateway_5xx_rate_high",
+      "severity": "P1",
+      "value": 18.4,
+      "unit": "percent",
+      "evidence_ref": "alert:gateway_5xx_rate_high"
+    },
+    {
+      "id": "ALERT-1002",
+      "time": "10:16",
+      "service": "order-service",
+      "name": "order_create_p99_high",
+      "severity": "P1",
+      "value": 6800,
+      "unit": "ms",
+      "evidence_ref": "alert:order_create_p99_high"
+    },
+    {
+      "id": "ALERT-1003",
+      "time": "10:17",
+      "service": "order-service",
+      "name": "db_connection_pool_active_ratio_high",
+      "severity": "P1",
+      "value": 0.99,
+      "unit": "ratio",
+      "evidence_ref": "alert:db_pool_active_ratio"
+    }
+  ],
+  "metrics": {
+    "before": {
+      "gateway_5xx_percent": 18.4,
+      "order_create_p99_ms": 6800,
+      "db_pool_active_ratio": 0.99,
+      "mysql_cpu_percent": 42,
+      "mysql_iops": 3100
+    },
+    "after_expected": {
+      "gateway_5xx_percent": 0.3,
+      "order_create_p99_ms": 420,
+      "db_pool_active_ratio": 0.46,
+      "mysql_cpu_percent": 39,
+      "mysql_iops": 2900
+    }
+  },
+  "logs": [
+    {
+      "time": "10:16:21",
+      "service": "order-service",
+      "level": "ERROR",
+      "message": "HikariPool-1 - Connection is not available, request timed out after 3000ms."
+    },
+    {
+      "time": "10:16:23",
+      "service": "order-service",
+      "level": "ERROR",
+      "message": "CreateOrder failed: SQLTransientConnectionException: timeout waiting for idle object."
+    },
+    {
+      "time": "10:15:05",
+      "service": "nacos",
+      "level": "INFO",
+      "message": "Config changed: dataId=order-service.yaml key=db.pool.maxSize old=50 new=8 operator=li-si"
+    }
+  ],
+  "traces": [
+    {
+      "trace_id": "trace-ord-1001",
+      "endpoint": "/api/order/create",
+      "duration_ms": 7120,
+      "spans": [
+        {"service": "higress-gateway", "duration_ms": 12},
+        {"service": "order-service", "duration_ms": 7100},
+        {"service": "mysql", "duration_ms": 3020, "status": "connection_wait_timeout"}
+      ]
+    }
+  ],
+  "config_changes": [
+    {
+      "time": "10:15:02",
+      "system": "nacos",
+      "data_id": "order-service.yaml",
+      "key": "db.pool.maxSize",
+      "old_value": "50",
+      "new_value": "8",
+      "operator": "li-si",
+      "rollback_action": {
+        "type": "rollback_config",
+        "target": "order-service.yaml",
+        "key": "db.pool.maxSize",
+        "value": "50"
+      }
+    }
+  ],
+  "slow_queries": [],
+  "runbooks": [
+    {
+      "id": "RB-DB-POOL-001",
+      "title": "Database connection pool exhausted after config change",
+      "match_terms": ["Connection is not available", "db.pool.maxSize", "pool_active_ratio"],
+      "recommendation": "Rollback recent pool-size config if it is lower than normal baseline, then verify gateway 5xx and p99."
+    }
+  ],
+  "expected_root_cause": {
+    "type": "db_pool_exhausted",
+    "summary": "Nacos config changed db.pool.maxSize from 50 to 8, causing order-service DB connection pool exhaustion."
+  }
+}
+

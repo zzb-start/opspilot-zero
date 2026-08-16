@@ -1,0 +1,127 @@
+{
+  "id": "slow_sql_degradation",
+  "incident_id": "INC-1002",
+  "title": "Order history endpoint latency caused by slow SQL",
+  "customer": {
+    "name": "Shanghai Demo Retail Co.",
+    "owner": "Li Si",
+    "environment": "kubernetes + nacos + ingress + mysql"
+  },
+  "complaint": {
+    "time": "14:05",
+    "text": "Order history page opens very slowly after the noon campaign. Users can still place orders, but customer service receives many complaints."
+  },
+  "alerts": [
+    {
+      "id": "ALERT-2001",
+      "time": "14:06",
+      "service": "order-service",
+      "name": "order_history_p99_high",
+      "severity": "P2",
+      "value": 9200,
+      "unit": "ms",
+      "evidence_ref": "alert:order_history_p99_high"
+    },
+    {
+      "id": "ALERT-2002",
+      "time": "14:07",
+      "service": "mysql",
+      "name": "mysql_cpu_high",
+      "severity": "P2",
+      "value": 88,
+      "unit": "percent",
+      "evidence_ref": "alert:mysql_cpu_high"
+    },
+    {
+      "id": "ALERT-2003",
+      "time": "14:08",
+      "service": "mysql",
+      "name": "slow_sql_count_high",
+      "severity": "P2",
+      "value": 142,
+      "unit": "queries/min",
+      "evidence_ref": "alert:slow_sql_count_high"
+    }
+  ],
+  "metrics": {
+    "before": {
+      "gateway_5xx_percent": 0.4,
+      "order_history_p99_ms": 9200,
+      "order_create_p99_ms": 510,
+      "mysql_cpu_percent": 88,
+      "mysql_iops": 16200,
+      "slow_sql_per_min": 142
+    },
+    "after_expected": {
+      "gateway_5xx_percent": 0.2,
+      "order_history_p99_ms": 1900,
+      "order_create_p99_ms": 480,
+      "mysql_cpu_percent": 62,
+      "mysql_iops": 9600,
+      "slow_sql_per_min": 36
+    }
+  },
+  "logs": [
+    {
+      "time": "14:07:11",
+      "service": "order-service",
+      "level": "WARN",
+      "message": "Slow request: GET /api/order/history took 9341ms, userId=mock-user-318"
+    },
+    {
+      "time": "14:07:13",
+      "service": "mysql",
+      "level": "WARN",
+      "message": "Slow query digest=8f0a rows_examined=1843021 duration=8820ms"
+    }
+  ],
+  "traces": [
+    {
+      "trace_id": "trace-history-2001",
+      "endpoint": "/api/order/history",
+      "duration_ms": 9510,
+      "spans": [
+        {"service": "ingress", "duration_ms": 8},
+        {"service": "order-service", "duration_ms": 9501},
+        {"service": "mysql", "duration_ms": 8844, "status": "slow_query"}
+      ]
+    }
+  ],
+  "config_changes": [
+    {
+      "time": "13:20:00",
+      "system": "nacos",
+      "data_id": "campaign.yaml",
+      "key": "campaign.history.defaultDays",
+      "old_value": "7",
+      "new_value": "90",
+      "operator": "wang-wu",
+      "note": "Campaign page widened default history range before traffic spike."
+    }
+  ],
+  "slow_queries": [
+    {
+      "digest": "8f0a",
+      "sql": "SELECT * FROM orders WHERE buyer_id = ? AND status IN (?, ?) ORDER BY created_at DESC LIMIT 50",
+      "duration_ms": 8820,
+      "rows_examined": 1843021,
+      "table": "orders",
+      "missing_index": "idx_orders_buyer_status_created",
+      "suggested_index": "CREATE INDEX idx_orders_buyer_status_created ON orders(buyer_id, status, created_at);",
+      "risk_level": "L3"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "RB-SQL-001",
+      "title": "Slow SQL drags read endpoint after campaign traffic",
+      "match_terms": ["Slow query", "rows_examined", "order_history_p99"],
+      "recommendation": "Use read cache or reduce query range as short-term mitigation. Index creation requires DBA approval and gray release."
+    }
+  ],
+  "expected_root_cause": {
+    "type": "slow_sql_degradation",
+    "summary": "Order history query scans too many rows after campaign range expansion; missing index causes MySQL saturation."
+  }
+}
+
